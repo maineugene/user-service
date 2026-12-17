@@ -10,6 +10,7 @@ import com.innowise.userservice.repository.specification.PaymentCardSpecificatio
 import com.innowise.userservice.service.PaymentCardService;
 import com.innowise.userservice.util.Constant;
 import lombok.RequiredArgsConstructor;
+import org.springframework.cache.CacheManager;
 import org.springframework.cache.annotation.CacheEvict;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -17,6 +18,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
+import java.util.Objects;
 
 @Service
 @RequiredArgsConstructor
@@ -24,11 +26,12 @@ public class PaymentCardServiceImpl implements PaymentCardService {
 
     private final UserRepository userRepository;
     private final PaymentCardRepository paymentCardRepository;
+    private final CacheManager cacheManager;
 
     @CacheEvict(value = "users", key = "#userId")
     public PaymentCard createCard(Long userId, PaymentCard card) {
-        User user = userRepository.findById(userId).
-                orElseThrow(() -> new ResourceNotFoundException("User not found"));
+        User user = userRepository.findById(userId)
+                .orElseThrow(() -> new ResourceNotFoundException("User not found"));
 
         int currentCardCount = paymentCardRepository.countCardsByUserId(userId);
         if (currentCardCount >= Constant.MAX_CARDS_PER_USER) {
@@ -45,13 +48,13 @@ public class PaymentCardServiceImpl implements PaymentCardService {
                 .orElseThrow(() -> new ResourceNotFoundException("Card with id: " + id + " not found"));
     }
 
-    public Page<PaymentCard> getAllCards(String holder, Pageable pageable) {
-        var spec = PaymentCardSpecification.filterByHolder(holder);
+    public Page<PaymentCard> getAllCards(String name, String surname, Pageable pageable) {
+        var spec = PaymentCardSpecification.filterByNameAndSurname(name, surname);
         return paymentCardRepository.findAll(spec, pageable);
     }
 
     public List<PaymentCard> getCardsByUserId(Long userId) {
-        return paymentCardRepository.findPaymentCardByUserId(userId);
+        return paymentCardRepository.findByUserId(userId);
     }
 
     @CacheEvict(value = "users", key = "#result.user.id")
@@ -71,11 +74,12 @@ public class PaymentCardServiceImpl implements PaymentCardService {
         PaymentCard existingCard = paymentCardRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Card with id: " + id + " not found"));
         paymentCardRepository.updateActiveStatus(id, active);
-
         evictUserCache(existingCard.getUser().getId());
     }
 
-    @CacheEvict(value = "users", key = "#userId")
-    public void evictUserCache(Long userId) {
+    private void evictUserCache(Long userId) {
+        if (cacheManager.getCache("users") != null) {
+            Objects.requireNonNull(cacheManager.getCache("users")).evict(userId);
+        }
     }
 }

@@ -16,6 +16,6 @@ WORKDIR /app
 
 COPY --from=builder /build/target/userservice-*.jar app.jar
 
-EXPOSE 8080
+EXPOSE 8082
 
 ENTRYPOINT ["java", "-Dspring.profiles.active=docker", "-jar", "app.jar"]

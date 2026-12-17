@@ -5,13 +5,21 @@ import org.springframework.data.jpa.domain.Specification;
 import org.springframework.util.StringUtils;
 
 public class PaymentCardSpecification {
-    public static Specification<PaymentCard> filterByHolder(String holder) {
+    public static Specification<PaymentCard> filterByNameAndSurname(String name, String surname) {
         return (root, query, criteriaBuilder) -> {
-            if (!StringUtils.hasText(holder)) {
-                return criteriaBuilder.conjunction();
+            var predicate = criteriaBuilder.conjunction();
+
+            if (StringUtils.hasText(name)) {
+                predicate = criteriaBuilder.and(predicate,
+                        criteriaBuilder.like(criteriaBuilder.lower(root.get("user").get("name")), "%" + name.toLowerCase() + "%"));
             }
-            return criteriaBuilder.like(criteriaBuilder
-                    .lower(root.get("holder")), "%" + holder.toLowerCase() + "%");
+
+            if (StringUtils.hasText(surname)) {
+                predicate = criteriaBuilder.and(predicate,
+                        criteriaBuilder.like(criteriaBuilder.lower(root.get("user").get("surname")), "%" + surname.toLowerCase() + "%"));
+            }
+
+            return predicate;
         };
     }
 }
