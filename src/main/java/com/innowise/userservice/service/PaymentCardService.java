@@ -12,7 +12,7 @@ public interface PaymentCardService {
 
     PaymentCard getCardById(Long id);
 
-    Page<PaymentCard> getAllCards(String holder, Pageable pageable);
+    Page<PaymentCard> getAllCards(String name, String surname, Pageable pageable);
 
     List<PaymentCard> getCardsByUserId(Long userId);
 

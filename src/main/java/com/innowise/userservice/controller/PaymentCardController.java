@@ -7,6 +7,9 @@ import com.innowise.userservice.model.PaymentCard;
 import com.innowise.userservice.service.PaymentCardService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.web.PageableDefault;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -42,6 +45,15 @@ public class PaymentCardController {
     public ResponseEntity<PaymentCardResponseDto> getCardById(@PathVariable Long id) {
         PaymentCard card = cardService.getCardById(id);
         return ResponseEntity.ok(cardMapper.toResponseDto(card));
+    }
+
+    @GetMapping("/cards")
+    public ResponseEntity<Page<PaymentCardResponseDto>> getAllCards(
+            @RequestParam(required = false) String name,
+            @RequestParam(required = false) String surname,
+            @PageableDefault(size = 10) Pageable pageable) {
+        Page<PaymentCard> cards = cardService.getAllCards(name, surname, pageable);
+        return ResponseEntity.ok(cards.map(cardMapper::toResponseDto));
     }
 
     @GetMapping("/users/{userId}/cards")

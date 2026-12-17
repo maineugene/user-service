@@ -122,7 +122,7 @@ class PaymentCardServiceImplTest {
 
         when(paymentCardRepository.findAll(any(Specification.class), eq(pageable))).thenReturn(expectedPage);
 
-        Page<PaymentCard> actualPage = paymentCardService.getAllCards("EVGENIY TEST", pageable);
+        Page<PaymentCard> actualPage = paymentCardService.getAllCards("Evgeniy", "Test", pageable);
 
         assertNotNull(actualPage);
         assertEquals(1, actualPage.getTotalElements());
@@ -131,7 +131,7 @@ class PaymentCardServiceImplTest {
 
     @Test
     void getCardsByUserId_ShouldReturnListOfCards() {
-        when(paymentCardRepository.findPaymentCardByUserId(1L)).thenReturn(List.of(sampleCard));
+        when(paymentCardRepository.findByUserId(1L)).thenReturn(List.of(sampleCard));
 
         List<PaymentCard> cards = paymentCardService.getCardsByUserId(1L);
 
@@ -160,7 +160,29 @@ class PaymentCardServiceImplTest {
     }
 
     @Test
-    void evictUserCache_ShouldExecuteWithoutExceptions() {
-        assertDoesNotThrow(() -> paymentCardService.evictUserCache(1L));
+    void changeActiveStatus_WhenCardExists_ShouldUpdateAndEvictCache() {
+        org.springframework.cache.Cache cache = org.mockito.Mockito.mock(org.springframework.cache.Cache.class);
+        org.springframework.cache.CacheManager cacheManager = org.mockito.Mockito.mock(org.springframework.cache.CacheManager.class);
+
+        PaymentCardServiceImpl service = new PaymentCardServiceImpl(userRepository, paymentCardRepository, cacheManager);
+
+        when(paymentCardRepository.findById(10L)).thenReturn(Optional.of(sampleCard));
+        when(cacheManager.getCache("users")).thenReturn(cache);
+
+        service.changeActiveStatus(10L, false);
+
+        verify(paymentCardRepository).updateActiveStatus(10L, false);
+        verify(cache).evict(1L);
+    }
+
+    @Test
+    void changeActiveStatus_WhenCardNotFound_ShouldThrow() {
+        org.springframework.cache.CacheManager cacheManager = org.mockito.Mockito.mock(org.springframework.cache.CacheManager.class);
+        PaymentCardServiceImpl service = new PaymentCardServiceImpl(userRepository, paymentCardRepository, cacheManager);
+
+        when(paymentCardRepository.findById(10L)).thenReturn(Optional.empty());
+
+        assertThrows(ResourceNotFoundException.class, () -> service.changeActiveStatus(10L, false));
+        verify(paymentCardRepository, never()).updateActiveStatus(anyLong(), org.mockito.ArgumentMatchers.anyBoolean());
     }
 }

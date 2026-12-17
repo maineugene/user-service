@@ -14,7 +14,7 @@ import java.util.List;
 public interface PaymentCardRepository
         extends JpaRepository<PaymentCard, Long>, JpaSpecificationExecutor<PaymentCard> {
 
-    List<PaymentCard> findPaymentCardByUserId(Long userId);
+    List<PaymentCard> findByUserId(Long userId);
 
     @Query(value = "SELECT COUNT(*) FROM payment_cards WHERE user_id = :userId", nativeQuery = true)
     int countCardsByUserId(@Param("userId") Long userId);
